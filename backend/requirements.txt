@@ -1,0 +1,15 @@
+# Backend API, database, LLM and document processing dependencies.
+fastapi
+uvicorn[standard]
+sqlalchemy
+pymysql
+pydantic
+pydantic-settings
+python-dotenv
+python-multipart
+google-genai
+pypdf
+faiss-cpu
+sentence-transformers
+pytest
+httpx

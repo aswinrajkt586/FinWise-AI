@@ -1,0 +1,18 @@
+# Secrets and local environment
+.env
+.streamlit/secrets.toml
+
+# Python generated files
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+
+# User data and generated indexes
+storage/uploads/*
+storage/vector_store/*
+storage/exports/*
+!storage/uploads/.gitkeep
+!storage/vector_store/.gitkeep
+!storage/exports/.gitkeep
