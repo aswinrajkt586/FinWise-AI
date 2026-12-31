@@ -1,16 +1,14 @@
-# FastAPI application entry point.
-# Routers are attached here so endpoint code stays in the routes folder.
-
 from fastapi import FastAPI
-from routes.chat import router as chat_router
-from routes.documents import router as documents_router
 
-app = FastAPI(title="FinWise AI API", version="0.1.0")
+from database.connection import Base, engine
+from database import models
 
-@app.get("/health")
-def health():
-    # Simple health endpoint used to check whether the API is running.
-    return {"status": "ok"}
+app = FastAPI(title="FinWise AI")
 
-app.include_router(chat_router, prefix="/api")
-app.include_router(documents_router, prefix="/api")
+# Create database tables
+Base.metadata.create_all(bind=engine)
+
+
+@app.get("/")
+def home():
+    return {"message": "FinWise AI backend is running"}
