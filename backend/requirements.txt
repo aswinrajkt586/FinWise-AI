@@ -10,3 +10,5 @@ faiss-cpu
 pillow
 httpx
 pytest
+email-validator
+google-genai
