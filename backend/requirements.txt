@@ -12,3 +12,5 @@ httpx
 pytest
 email-validator
 google-genai
+numpy
+openpyxl

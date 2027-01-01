@@ -8,12 +8,14 @@ from database.connection import Base, engine, get_db
 from database import models
 from schemas import ConversationCreate, ConversationResponse, ConversationUpdate, MessageCreate, MessageResponse,ChatRequest , ChatResponse
 from routes.chat import router as chat_router
-
+from routes.documents import router as documents_router
 
 app = FastAPI(title="FinWise AI")
 
 
 app.include_router(chat_router)
+app.include_router(documents_router)
+
 
 
 # Create database tables

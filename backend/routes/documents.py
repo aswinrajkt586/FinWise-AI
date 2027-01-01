@@ -1,14 +1,60 @@
-# Document upload endpoint.
-# This starter only accepts the upload and reports its filename.
-# Later: validate file type/size, save safely, extract text and index chunks.
 
 from fastapi import APIRouter, UploadFile, File, HTTPException
+from services.document import process_document
 
 router = APIRouter(tags=["documents"])
 
-@router.post("/documents")
+ALLOWED_EXTENSIONS = {
+    "pdf", "jpg", "jpeg", "png", "xlsx", "csv"
+}
+
+
+@router.post(
+    "/documents",
+    responses={
+        400: {"description": "Unsupported file format or empty file."},
+        422: {"description": "Document processing failed or no readable content found."}
+    }
+)
 async def upload_document(file: UploadFile = File(...)):
-    if not file.filename.lower().endswith(".pdf"):
-        raise HTTPException(status_code=400, detail="Only PDF files are supported initially.")
+
+    filename = file.filename or ""
+    extension = filename.lower().rsplit(".", 1)[-1]
+
+    if extension not in ALLOWED_EXTENSIONS:
+        raise HTTPException(
+            status_code=400,
+            detail="Unsupported file format."
+        )
+
     content = await file.read()
-    return {"filename": file.filename, "bytes_received": len(content), "next_step": "PDF processing will be added."}
+
+    if not content:
+        raise HTTPException(
+            status_code=400,
+            detail="Uploaded file is empty."
+        )
+
+    try:
+        extracted_text = process_document(filename, content)
+
+        if not extracted_text.strip():
+            raise HTTPException(
+                status_code=422,
+                detail="No readable content found in the document."
+            )
+
+        return {
+            "filename": filename,
+            "characters_extracted": len(extracted_text),
+            "extracted_text": extracted_text
+        }
+
+    except HTTPException:
+        raise
+
+    except Exception as error:
+        raise HTTPException(
+            status_code=422,
+            detail=f"Unable to process document: {str(error)}"
+        )

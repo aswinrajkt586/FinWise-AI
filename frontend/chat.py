@@ -1,3 +1,4 @@
+
 import os
 import requests
 import streamlit as st
@@ -34,6 +35,22 @@ def get_ai_response(prompt: str, conversation_id: int) -> str:
     return reply
 
 
+def upload_document(uploaded_file):
+    response = requests.post(
+        f"{API_URL}/documents",
+        files={
+            "file": (
+                uploaded_file.name,
+                uploaded_file.getvalue(),
+                uploaded_file.type
+            )
+        },
+        timeout=120
+    )
+    response.raise_for_status()
+    return response.json()
+
+
 def render_chat():
 
     if "messages" not in st.session_state:
@@ -46,30 +63,54 @@ def render_chat():
         with st.chat_message(message["role"]):
             st.write(message["content"])
 
-    prompt = st.chat_input("Ask FinWise a question...")
+    prompt = st.chat_input(
+        "Ask FinWise anything about your finances...",
+        accept_file="multiple",
+        file_type=["pdf", "jpg", "jpeg", "png", "xlsx", "csv"]
+    )
 
-    if not prompt:
+    if prompt is None:
+        return
+
+    user_message = prompt.text.strip()
+    uploaded_files = prompt.files
+
+    if not user_message and not uploaded_files:
         return
 
     try:
-        with st.spinner("Thinking..."):
+        with st.spinner("Processing your message..."):
 
             if st.session_state.conversation_id is None:
-                st.session_state.conversation_id = create_conversation(prompt)
+                title = user_message or uploaded_files[0].name
+                st.session_state.conversation_id = create_conversation(title)
 
             conversation_id = st.session_state.conversation_id
 
-            st.session_state.messages.append({
-                "role": "user",
-                "content": prompt
-            })
+            if user_message:
+                st.session_state.messages.append({
+                    "role": "user",
+                    "content": user_message
+                })
 
-            reply = get_ai_response(prompt, conversation_id)
+            for uploaded_file in uploaded_files:
+                result = upload_document(uploaded_file)
 
-            st.session_state.messages.append({
-                "role": "assistant",
-                "content": reply
-            })
+                st.session_state.messages.append({
+                    "role": "assistant",
+                    "content": (
+                        f"Document processed: {result['filename']} "
+                        f"({result['characters_extracted']} characters extracted)."
+                    )
+                })
+
+            if user_message:
+                reply = get_ai_response(user_message, conversation_id)
+
+                st.session_state.messages.append({
+                    "role": "assistant",
+                    "content": reply
+                })
 
         st.rerun()
 
